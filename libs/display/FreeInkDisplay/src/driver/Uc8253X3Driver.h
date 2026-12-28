@@ -80,6 +80,9 @@ class Uc8253X3Driver : public PanelDriver {
   void cleanupGrayscaleBuffers(EpdBus& bus, const uint8_t* bw) override;
   void grayscaleRevert(EpdBus& bus, const uint8_t* fb) override;
 
+  bool supportsClearForRepaint() const override { return true; }
+  void clearForRepaint(EpdBus& bus) override;
+  void displayFinish(EpdBus& bus, const uint8_t* fb) override;
   void requestResync(uint8_t settlePasses) override;
   void skipInitialResync() override;
 
@@ -99,6 +102,7 @@ private:
   uint32_t _bufferSize;
 
   bool _isScreenOn = false;
+  bool _clearPending = false;
   bool _redRamSynced = false;
   bool _inGrayscaleMode = false;
   bool _absoluteInput = false;

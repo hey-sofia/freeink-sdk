@@ -1295,6 +1295,24 @@ void FreeInkDisplay::cleanupGrayscaleWithPreviousBuffer() {
 }
 #endif
 
+bool FreeInkDisplay::supportsClearForRepaint() const {
+  return !_inverted && _driver && _driver->supportsClearForRepaint();
+}
+
+void FreeInkDisplay::clearForRepaint() {
+  if (!supportsClearForRepaint()) return;
+  cancelGrayscalePass();
+  _grayPassFailed = false;
+  DisplayPmLock pmLock;
+  syncPendingAsync();
+  _driver->clearForRepaint(_bus);
+  _refreshPending = true;
+#ifdef EINK_DISPLAY_SINGLE_BUFFER_MODE
+  _shadowValid = false;
+#endif
+  _inversionDirty = false;
+}
+
 void FreeInkDisplay::requestResync(uint8_t settlePasses) {
   if (_driver) _driver->requestResync(settlePasses);
 }

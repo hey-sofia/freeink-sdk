@@ -159,6 +159,7 @@ void Uc8253X3Driver::initController(EpdBus& bus) {
 void Uc8253X3Driver::begin(EpdBus& bus) {
   bus.reset(50);  // X3 needs an extra settle after reset
   _redRamSynced = false;
+  _clearPending = false;
   _initialFullSyncsRemaining = 2;
   _forceFullSyncNext = false;
   _forcedConditionPassesNext = 0;
@@ -542,6 +543,39 @@ void Uc8253X3Driver::grayscaleRevert(EpdBus& bus, const uint8_t* fb) {
   // path every page.
   _grayState.lsbValid = false;
   _redRamSynced = true;
+}
+
+void Uc8253X3Driver::clearForRepaint(EpdBus& bus) {
+  // Same waveform and planes as display()'s full sync of a white frame.
+  loadBankCdi(bus, 0x29, 0x07, _cfg.full);
+  bus.fillPlane(CMD_DTM1, 0xFF, _h, _wb);
+  bus.cmd(CMD_DATA_STOP);
+  bus.fillPlane(CMD_DTM2, 0xFF, _h, _wb);
+  bus.cmd(CMD_DATA_STOP);
+  if (!_isScreenOn) {
+    bus.cmd(CMD_POWER_ON);
+    bus.waitBusy(" X3_PON");
+    _isScreenOn = true;
+  }
+  bus.cmd(CMD_DISPLAY_REFRESH);
+  // See BUSY drop before returning, so displayFinish() only waits for the end.
+  const unsigned long start = millis();
+  while (!bus.isBusy() && millis() - start < 50) delay(1);
+  _clearPending = true;
+  _grayState = {};
+  _inGrayscaleMode = false;
+  _absoluteInput = false;
+  _directGrayPass = false;
+  _directGrayOnPanel = false;
+  // A fast diff straight after a full garbles, so make the next B/W paint a full sync.
+  _redRamSynced = false;
+}
+
+void Uc8253X3Driver::displayFinish(EpdBus& bus, const uint8_t* fb) {
+  (void)fb;
+  if (!_clearPending) return;
+  _clearPending = false;
+  if (bus.isBusy()) bus.waitRefreshComplete(" X3_CLEAR_DRF");
 }
 
 void Uc8253X3Driver::requestResync(uint8_t settlePasses) {

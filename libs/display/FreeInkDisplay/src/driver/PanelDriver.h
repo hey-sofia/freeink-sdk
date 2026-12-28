@@ -288,6 +288,11 @@ class PanelDriver {
   }
 
   // --- optional, controller-specific hooks (no-op by default) ---
+  // Start clearing the panel to white with the full waveform, skipping the settle
+  // passes that only a following fast refresh needs. displayFinish() waits for it.
+  // The next B/W paint must be a full one.
+  virtual bool supportsClearForRepaint() const { return false; }
+  virtual void clearForRepaint(EpdBus& bus) { (void)bus; }
   virtual void requestResync(uint8_t settlePasses) { (void)settlePasses; }
   // True while the host presents book pages; drivers with a reading waveform use it.
   virtual void setReaderRefresh(bool reading) { (void)reading; }

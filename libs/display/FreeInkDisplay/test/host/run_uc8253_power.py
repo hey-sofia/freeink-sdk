@@ -67,6 +67,7 @@ public:
   void reset(int) {}
   void waitBusy(const char* tag) { if (!std::strcmp(tag, " X3_DRF")) ++pollingRefreshWaits; }
   void waitRefreshComplete(const char*) { ++interruptWaits; }
+  bool isBusy() const { return true; }
   struct Pins { int8_t busy=0; };
   Pins pins() const { return {}; }
   struct Transaction { void writeBytes(const uint8_t*, size_t) {} void end() {} };
@@ -125,7 +126,21 @@ int main() {
  const auto before = bus.refreshes;
  d.beginGrayscale(bus, fb.data(), freeink::GrayscaleMode::Absolute, freeink::RefreshMode::Half, false);
  assert(bus.refreshes == before + 1 && bus.interruptWaits == 0);
- std::cout << "PASS: UC8253 rollback boot cleans, blocking polling, gray baseline, power and Direct grayscale\\n";
+ // Clear for repaint: one full white refresh, waited for once, and the next Fast paint is a full one.
+ const std::vector<uint8_t> white(fb.size(), 0xFF);
+ const auto full = freeink::uc8253X3DefaultConfig().full.vcom;
+ const auto beforeClear = bus.refreshes;
+ assert(d.supportsClearForRepaint());
+ d.clearForRepaint(bus);
+ assert(bus.refreshes == beforeClear + 1 && bus.interruptWaits == 0);
+ assert(bus.oldPlane == white && bus.newPlane == white);
+ assert(bus.lastBank == std::vector<uint8_t>(full, full + 42));
+ d.displayFinish(bus,fb.data());
+ d.displayFinish(bus,fb.data());
+ assert(bus.interruptWaits == 1);
+ d.display(bus,fb.data(),nullptr,freeink::RefreshMode::Fast,false);
+ assert(bus.refreshes == beforeClear + 3 && bus.oldPlane == fb && bus.newPlane == fb);
+ std::cout << "PASS: UC8253 rollback boot cleans, blocking polling, gray baseline, power, Direct grayscale and clear\\n";
 }
 """)
     exe = root / "test_uc8253_power"
