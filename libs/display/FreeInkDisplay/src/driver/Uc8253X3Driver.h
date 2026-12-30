@@ -84,6 +84,7 @@ class Uc8253X3Driver : public PanelDriver {
   void clearForRepaint(EpdBus& bus) override;
   void displayFinish(EpdBus& bus, const uint8_t* fb) override;
   void requestResync(uint8_t settlePasses) override;
+  void setSkipSettleHook(bool (*skip)()) override { _skipSettle = skip; }
   void skipInitialResync() override;
 
 private:
@@ -111,6 +112,7 @@ private:
   uint8_t _initialFullSyncsRemaining = 0;
   bool _forceFullSyncNext = false;
   uint8_t _forcedConditionPassesNext = 0;
+  bool (*_skipSettle)() = nullptr;
   struct GrayState {
     bool lastBaseWasPartial = false;
     bool lsbValid = false;

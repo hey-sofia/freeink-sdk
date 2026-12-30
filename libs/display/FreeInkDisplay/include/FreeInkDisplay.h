@@ -328,6 +328,8 @@ class FreeInkDisplay {
   void clearForRepaint();
   // Hint the X3 policy to run a one-shot full resync on next update.
   void requestResync(uint8_t settlePasses = 0);
+  // Lets the host cut a full refresh short once its image shows (see PanelDriver::setSkipSettleHook).
+  void setSkipSettleHook(bool (*skip)());
   // True while book pages are presented (see PanelDriver::setReaderRefresh).
   void setReaderRefresh(bool reading);
   // True asks overlay passes for every gray level (see PanelDriver::setOverlayFullTone).

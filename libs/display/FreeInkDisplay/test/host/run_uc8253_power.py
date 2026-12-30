@@ -140,7 +140,24 @@ int main() {
  assert(bus.interruptWaits == 1);
  d.display(bus,fb.data(),nullptr,freeink::RefreshMode::Fast,false);
  assert(bus.refreshes == beforeClear + 3 && bus.oldPlane == fb && bus.newPlane == fb);
- std::cout << "PASS: UC8253 rollback boot cleans, blocking polling, gray baseline, power, Direct grayscale and clear\\n";
+ // The host may leave out the conditioning pass, but never the fast settle that ends a full refresh.
+ static unsigned asked;
+ static bool skip;
+ const auto fast = freeink::uc8253X3DefaultConfig().fast.vcom;
+ d.setSkipSettleHook([] { ++asked; return skip; });
+ for (const bool skipping : {false, true}) {
+   asked = 0;
+   skip = skipping;
+   const auto beforeSettle = bus.refreshes;
+   d.requestResync(1);
+   d.display(bus,fb.data(),nullptr,freeink::RefreshMode::Half,false);
+   assert(asked == 1 && bus.refreshes == beforeSettle + (skipping ? 2 : 3));
+   assert(bus.lastBank == std::vector<uint8_t>(fast, fast + 42));
+   assert(bus.oldPlane == fb && bus.newPlane == fb);
+   d.display(bus,fb.data(),nullptr,freeink::RefreshMode::Fast,false);
+   assert(asked == 1 && bus.refreshes == beforeSettle + (skipping ? 3 : 4));
+ }
+ std::cout << "PASS: UC8253 rollback boot cleans, blocking polling, gray baseline, power, Direct grayscale, clear and skipped settle\\n";
 }
 """)
     exe = root / "test_uc8253_power"

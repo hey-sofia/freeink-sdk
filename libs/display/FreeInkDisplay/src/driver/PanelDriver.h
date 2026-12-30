@@ -294,6 +294,10 @@ class PanelDriver {
   virtual bool supportsClearForRepaint() const { return false; }
   virtual void clearForRepaint(EpdBus& bus) { (void)bus; }
   virtual void requestResync(uint8_t settlePasses) { (void)settlePasses; }
+  // Asked at most once per full refresh, on the calling task, when the image is already visible and
+  // only if conditioning passes would follow. True leaves them out: quicker, but ghosting may remain
+  // until the next full refresh. The fast settle that ends the refresh always runs.
+  virtual void setSkipSettleHook(bool (*skip)()) { (void)skip; }
   // True while the host presents book pages; drivers with a reading waveform use it.
   virtual void setReaderRefresh(bool reading) { (void)reading; }
   // True asks overlay passes for every gray level the masks carry, where a

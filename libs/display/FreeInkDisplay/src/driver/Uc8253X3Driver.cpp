@@ -245,6 +245,8 @@ void Uc8253X3Driver::display(EpdBus& bus, const uint8_t* fb, const uint8_t* prev
     if (forcedFullSync) postConditionPasses = _forcedConditionPassesNext;
     else if (_initialFullSyncsRemaining == 1) postConditionPasses = 1;
   }
+  // The fast settle below still runs: it is what makes the next differential refresh safe.
+  if (postConditionPasses > 0 && _skipSettle && _skipSettle()) postConditionPasses = 0;
   if (postConditionPasses > 0) {
     const uint16_t xEnd = static_cast<uint16_t>(_w - 1);
     const uint16_t yEnd = static_cast<uint16_t>(_h - 1);
