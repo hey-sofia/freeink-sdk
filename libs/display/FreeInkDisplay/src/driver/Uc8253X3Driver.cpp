@@ -238,8 +238,6 @@ void Uc8253X3Driver::display(EpdBus& bus, const uint8_t* fb, const uint8_t* prev
     _isScreenOn = false;
   }
 
-  if (!fastMode) delay(200);
-
   uint8_t postConditionPasses = 0;
   if (doFullSync) {
     if (forcedFullSync) postConditionPasses = _forcedConditionPassesNext;
